@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Atom Odyssey — Mini</title>
+<style>
+  :root{--bg:#0f1724;--card:#0b1220;--accent:#60a5fa;color:#e6eef8;font-family:system-ui,Segoe UI,Roboto,sans-serif}
+  body{margin:0;min-height:100vh;background:linear-gradient(180deg,var(--bg),#071028);display:flex;align-items:center;justify-content:center;padding:24px;color:var(--accent)}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,0.02),rgba(255,255,255,0.01));padding:18px;border-radius:12px;width:760px;box-shadow:0 8px 30px rgba(2,6,23,0.6);display:flex;gap:18px}
+  .left{flex:1;display:flex;flex-direction:column;gap:12px}
+  .controls{display:flex;gap:8px;flex-wrap:wrap}
+  button{background:transparent;border:1px solid rgba(255,255,255,0.06);padding:8px 12px;border-radius:8px;color:var(--accent);cursor:pointer}
+  .info{background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;font-size:14px}
+  .center{width:360px;height:360px;background:radial-gradient(circle at 35% 20%, rgba(96,165,250,0.03), transparent 20%);border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative}
+  svg{width:320px;height:320px}
+  .legend{font-size:13px;display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
+  .chip{padding:6px 8px;background:rgba(255,255,255,0.02);border-radius:8px}
+  .big{font-weight:700;font-size:18px}
+</style>
+</head>
+<body>
+  <div class="card" role="application" aria-label="Atom Odyssey mini game">
+    <div class="left">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div class="big">Atom Odyssey</div>
+          <div style="font-size:13px;color:rgba(230,238,248,0.75)">Build atoms — add particles and see electrons arrange into shells</div>
+        </div>
+        <div class="chip" id="elementName">Element: —</div>
+      </div>
+
+      <div class="controls" aria-hidden="false">
+        <button onclick="change('p',1)">+ Proton</button>
+        <button onclick="change('p',-1)">− Proton</button>
+        <button onclick="change('n',1)">+ Neutron</button>
+        <button onclick="change('n',-1)">− Neutron</button>
+        <button onclick="change('e',1)">+ Electron</button>
+        <button onclick="change('e',-1)">− Electron</button>
+        <button onclick="resetAll()">Reset</button>
+      </div>
+
+      <div class="info" id="stats" aria-live="polite">
+        Z (protons): 0 · Neutrons: 0 · Electrons: 0 · Mass ≈ 0
+      </div>
+
+      <div class="legend">
+        <div class="chip">Stable shells: 2,8,18 (simple model)</div>
+        <div class="chip">Charge: <span id="charge">0</span></div>
+        <div class="chip" id="stability">Neutral</div>
+      </div>
+    </div>
+
+    <div class="center" id="view">
+      <svg viewBox="-160 -160 320 320" id="svg">
+        <!-- shells + electrons drawn by JS -->
+        <g id="shells"></g>
+        <g id="nucleus">
+          <circle r="28" fill="rgba(96,165,250,0.18)" stroke="rgba(96,165,250,0.6)"></circle>
+          <text id="nucText" x="0" y="6" font-size="14" text-anchor="middle" fill="#e6eef8"></text>
+        </g>
+      </svg>
+    </div>
+  </div>
+
+<script>
+  // simple particle counts
+  const state = {p:0,n:0,e:0};
+  const shellCaps = [2,8,18,32]; // simplistic capacities
+  const shellsG = document.getElementById('shells');
+  const nucText = document.getElementById('nucText');
+  const stats = document.getElementById('stats');
+  const elementName = document.getElementById('elementName');
+  const chargeEl = document.getElementById('charge');
+  const stabilityEl = document.getElementById('stability');
+
+  function change(type, delta){
+    state[type] = Math.max(0, state[type] + delta);
+    // electrons can't be negative; protons can't exceed 118 for display sanity
+    if(type==='p') state.p = Math.min(state.p, 118);
+    render();
+  }
+
+  function resetAll(){ state.p=state.n=state.e=0; render(); }
+
+  function render(){
+    // auto-adjust electrons to at most sum of shells if too many: allow high but display wrapped
+    const Z = state.p;
+    const mass = state.p + state.n;
+    const charge = state.p - state.e;
+    stats.textContent = `Z (protons): ${Z} · Neutrons: ${state.n} · Electrons: ${state.e} · Mass ≈ ${mass}`;
+    chargeEl.textContent = (charge>0?'+':'')+charge;
+    stabilityEl.textContent = charge===0 ? "Neutral" : (charge>0?"Cation (+)":"Anion (−)");
+    elementName.textContent = Z>0 ? `Element: ${shortName(Z)}` : 'Element: —';
+    nucText.textContent = `${Z}\n${mass}`;
+
+    // build shells
+    shellsG.innerHTML = '';
+    let remaining = state.e;
+    const baseRadius = 48;
+    for(let i=0;i<shellCaps.length;i++){
+      const cap = shellCaps[i];
+      const radius = baseRadius + i*36;
+      const shell = document.createElementNS('http://www.w3.org/2000/svg','circle');
+      shell.setAttribute('r', radius);
+      shell.setAttribute('fill','none');
+      shell.setAttribute('stroke','rgba(255,255,255,0.04)');
+      shell.setAttribute('stroke-width','1');
+      shellsG.appendChild(shell);
+
+      const count = Math.min(cap, remaining);
+      if(count<=0){ remaining = Math.max(0, remaining-cap); continue; }
+      for(let k=0;k<count;k++){
+        const ang = (2*Math.PI/count)*k - Math.PI/2;
+        const x = Math.cos(ang)*radius;
+        const y = Math.sin(ang)*radius;
+        const eEl = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        eEl.setAttribute('cx', x);
+        eEl.setAttribute('cy', y);
+        eEl.setAttribute('r', 6);
+        eEl.setAttribute('fill', 'rgba(96,165,250,0.9)');
+        eEl.setAttribute('stroke','rgba(255,255,255,0.15)');
+        shellsG.appendChild(eEl);
+      }
+      remaining = Math.max(0, remaining - count);
+    }
+    // if extra electrons beyond our shells, stack them cosmetically
+    if(remaining>0){
+      for(let j=0;j<remaining;j++){
+        const x = -120 + (j%6)*20;
+        const y = 110 + Math.floor(j/6)*18;
+        const eEl = document.createElementNS('http://www.w3.org/2000/svg','circle');
+        eEl.setAttribute('cx', x);
+        eEl.setAttribute('cy', y);
+        eEl.setAttribute('r', 5);
+        eEl.setAttribute('fill', 'rgba(96,165,250,0.6)');
+        shellsG.appendChild(eEl);
+      }
+    }
+  }
+
+  // very short element name lookup (first 20 for demo)
+  const names = ["","H","He","Li","Be","B","C","N","O","F","Ne","Na","Mg","Al","Si","P","S","Cl","Ar","K","Ca"];
+  function shortName(Z){ return names[Z] || ("Z"+Z); }
+
+  // keyboard shortcuts
+  window.addEventListener('keydown', e=>{
+    if(e.key === 'p') change('p',1);
+    if(e.key === 'o') change('p',-1);
+    if(e.key === 'n') change('n',1);
+    if(e.key === 'm') change('n',-1);
+    if(e.key === 'e') change('e',1);
+    if(e.key === 'r') change('e',-1);
+    if(e.key === '0') resetAll();
+  });
+
+  // initial
+  render();
+</script>
+</body>
+</html>
