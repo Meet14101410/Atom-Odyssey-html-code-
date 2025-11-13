@@ -1,0 +1,77 @@
+/* Atom Odyssey – Short CSS */
+:root {
+  --bg: #0f1724;
+  --accent: #60a5fa;
+  --text: #e6eef8;
+}
+body {
+  margin: 0;
+  background: radial-gradient(circle at top, #111a2f, #000814);
+  color: var(--text);
+  font-family: "Poppins", sans-serif;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+}
+.container {
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 16px;
+  padding: 20px 30px;
+  text-align: center;
+  box-shadow: 0 0 25px rgba(96,165,250,0.2);
+  width: 350px;
+}
+h1 {
+  color: var(--accent);
+  font-size: 22px;
+  margin-bottom: 10px;
+}
+button {
+  background: transparent;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+  padding: 6px 12px;
+  margin: 5px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+button:hover {
+  background: var(--accent);
+  color: #fff;
+  transform: scale(1.05);
+}
+.stats {
+  background: rgba(255,255,255,0.03);
+  border-radius: 10px;
+  margin-top: 15px;
+  padding: 10px;
+  font-size: 14px;
+}
+.atom {
+  width: 200px;
+  height: 200px;
+  margin: 20px auto;
+  position: relative;
+}
+.shell {
+  position: absolute;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 50%;
+  top: 50%; left: 50%;
+  transform: translate(-50%, -50%);
+}
+.electron {
+  width: 10px;
+  height: 10px;
+  background: var(--accent);
+  border-radius: 50%;
+  position: absolute;
+  animation: orbit 4s linear infinite;
+}
+@keyframes orbit {
+  from { transform: rotate(0deg) translateX(80px) rotate(0deg); }
+  to { transform: rotate(360deg) translateX(80px) rotate(-360deg); }
+}
