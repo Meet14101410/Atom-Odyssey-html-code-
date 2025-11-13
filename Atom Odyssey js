@@ -1,0 +1,48 @@
+// Atom Odyssey – Short JS
+const atom = document.querySelector('.atom');
+const stats = document.querySelector('.stats');
+let protons = 1, neutrons = 0, electrons = 1;
+
+function update() {
+  stats.innerHTML = `Protons: ${protons} | Neutrons: ${neutrons} | Electrons: ${electrons}`;
+  atom.innerHTML = '';
+  createShells(electrons);
+}
+
+function createShells(e) {
+  const shells = [2, 8, 18, 32];
+  let remain = e, radius = 40;
+  shells.forEach(cap => {
+    if (remain <= 0) return;
+    const count = Math.min(cap, remain);
+    const shell = document.createElement('div');
+    shell.className = 'shell';
+    shell.style.width = shell.style.height = radius * 2 + 'px';
+    atom.appendChild(shell);
+    for (let i = 0; i < count; i++) {
+      const el = document.createElement('div');
+      el.className = 'electron';
+      el.style.transform = `rotate(${(360 / count) * i}deg) translateX(${radius}px)`;
+      el.style.animationDuration = `${3 + i % 3}s`;
+      shell.appendChild(el);
+    }
+    radius += 25;
+    remain -= count;
+  });
+}
+
+function add(type) {
+  if (type === 'p') protons++;
+  if (type === 'n') neutrons++;
+  if (type === 'e') electrons++;
+  update();
+}
+
+function sub(type) {
+  if (type === 'p' && protons > 0) protons--;
+  if (type === 'n' && neutrons > 0) neutrons--;
+  if (type === 'e' && electrons > 0) electrons--;
+  update();
+}
+
+update();
